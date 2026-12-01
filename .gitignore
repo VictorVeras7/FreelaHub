@@ -9,3 +9,6 @@ coverage/
 # Gerados pelo Structurizr local
 docs/c4/.structurizr/
 docs/c4/workspace.json
+
+# Gerado por scripts/povoar-demo/povoar.mjs
+scripts/povoar-demo/datas-retroativas.sql
