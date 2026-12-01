@@ -39,7 +39,7 @@ Os diagramas são mantidos em Structurizr DSL no arquivo [`docs/c4/workspace.dsl
 | Contexto | [`docs/c4/contexto.png`](docs/c4/contexto.png) | Concluída |
 | Container | [`docs/c4/containers.png`](docs/c4/containers.png) | Concluída |
 | Componentes | [Ver todos](docs/c4/README.md#nível-3-componentes) | Aplicação Web, RF01, RF02, RF03, RF04, RF05 e RF07 concluídos. RF06 pendente |
-| Código | [Ver todos](docs/c4/README.md#nível-4-código) | RF01, RF02, RF03, RF04, RF05 e RF07 concluídos. RF06 pendente |
+| Código | [Ver todos](docs/c4/README.md#nível-4-código) | Visão geral, RF01, RF02, RF03, RF04, RF05 e RF07 concluídos. RF06 pendente |
 
 Para visualizar o modelo no navegador, cole o conteúdo do `workspace.dsl` em [playground.structurizr.com](https://playground.structurizr.com). Para visualizar localmente com Docker:
 
