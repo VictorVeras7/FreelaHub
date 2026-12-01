@@ -22,7 +22,7 @@ Usar autenticação baseada em JSON Web Token (JWT):
 - **Token:** `jsonwebtoken`, algoritmo HS256 fixado na emissão e na verificação, com o identificador em `sub` e o perfil em `perfil`.
 - **Expiração:** 1 hora (3600 segundos), configurável por `JWT_EXPIRES_IN_SECONDS`.
 - **Segredo:** lido de `JWT_SECRET`, com mínimo de 32 caracteres. A API não inicia sem ele.
-- **Erros (conforme ADR-003):** 401 para token ausente, malformado, expirado ou com assinatura inválida e para credenciais inválidas; 403 para perfil não permitido pela rota. O corpo é `{ "mensagem": "..." }`.
+- **Erros (conforme ADR-003):** 401 para token ausente, malformado, expirado ou com assinatura inválida e para credenciais inválidas; 403 para perfil não permitido pela rota. O corpo é `{ "erro": { "codigo": "...", "mensagem": "..." } }`.
 - **Credenciais inválidas:** e-mail inexistente e senha incorreta recebem a mesma resposta.
 
 ### Divergências em relação à decisão original
