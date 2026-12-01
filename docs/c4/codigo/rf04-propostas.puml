@@ -1,0 +1,108 @@
+@startuml
+' C4 - Código: Envio de Propostas e Notificações (RF04 e RF07)
+' Refina o componente "Casos de Uso: Propostas (RF04 e RF07)" do C3 da API.
+!include _estilo.iuml
+title C4 - Código: Propostas e Notificações (RF04 e RF07)
+
+package "Adaptadores de Entrada" ENTRADA {
+  class RotasDePropostas <<controller>> {
+    + POST /projetos/{id}/propostas
+    + GET /projetos/{id}/propostas
+  }
+}
+
+package "Aplicação" APLICACAO {
+  class EnviarProposta <<use case>> {
+    + executar(entrada): Promise<DadosProposta>
+  }
+  class ListarPropostasDoProjeto <<use case>> {
+    + executar(entrada): Promise<DadosProposta[]>
+  }
+  class Notificacao <<record>> {
+    + tipo: TipoNotificacao
+    + destinatarioId: string
+    + projeto: { id, titulo }
+    + detalhes?: Record<string, string | number>
+  }
+  enum TipoNotificacao {
+    NOVA_PROPOSTA
+    PROPOSTA_ACEITA
+    PROPOSTA_RECUSADA
+    PAGAMENTO_LIBERADO
+  }
+  Notificacao --> TipoNotificacao
+}
+
+package "Domínio" DOMINIO {
+  class Proposta <<entity>> {
+    - id: string
+    - projetoId: string
+    - freelancerId: string
+    - valor: number
+    - prazoDias: number
+    - mensagem: string
+    - status: StatusProposta
+    - criadaEm: Date
+    + {static} criar(nova, agora): Proposta
+    + {static} restaurar(dados): Proposta
+    + aceitar(): void
+    + recusar(): void
+    + paraDados(): DadosProposta
+  }
+  enum StatusProposta {
+    PENDENTE
+    ACEITA
+    RECUSADA
+  }
+  Proposta --> StatusProposta
+}
+note bottom of Proposta
+  RN02: só para projeto ABERTO
+  RN03: uma proposta por freelancer
+  valor e prazo maiores que zero
+end note
+
+package "Portas de Saída" PORTAS {
+  interface PropostaRepository {
+    + salvar(proposta: Proposta): Promise<void>
+    + buscarPorId(id: string): Promise<Proposta | null>
+    + listarPorProjeto(projetoId: string): Promise<Proposta[]>
+    + existeDoFreelancerNoProjeto(projetoId, freelancerId): Promise<boolean>
+  }
+  interface ProjetoConsulta {
+    + buscarResumo(projetoId: string): Promise<ProjetoResumo | null>
+  }
+  interface UsuarioRepository {
+    + buscarPorId(id: string): Promise<Usuario | null>
+  }
+  interface NotificationService {
+    + notificar(notificacao: Notificacao): Promise<void>
+  }
+}
+
+package "Adaptadores de Saída" SAIDA {
+  class PostgresPropostaRepository <<repository>>
+  class PostgresProjetoRepository <<repository>>
+  class ConsoleNotificationAdapter <<adapter>> {
+    e-mail simulado no console (ADR-004)
+  }
+  class InMemoryPropostaRepository <<test double>>
+  class InMemoryNotificationService <<test double>>
+}
+
+RotasDePropostas --> EnviarProposta : executa
+RotasDePropostas --> ListarPropostasDoProjeto : executa
+EnviarProposta ..> Proposta : cria
+EnviarProposta --> ProjetoConsulta : status e dono do projeto
+EnviarProposta --> PropostaRepository : verifica duplicidade e salva
+EnviarProposta --> NotificationService : NOVA_PROPOSTA
+ListarPropostasDoProjeto --> ProjetoConsulta : confere o dono
+ListarPropostasDoProjeto --> PropostaRepository : lista por projeto
+ListarPropostasDoProjeto --> UsuarioRepository : nomes dos freelancers
+NotificationService ..> Notificacao
+PostgresPropostaRepository ..|> PropostaRepository
+InMemoryPropostaRepository ..|> PropostaRepository
+PostgresProjetoRepository ..|> ProjetoConsulta
+ConsoleNotificationAdapter ..|> NotificationService
+InMemoryNotificationService ..|> NotificationService
+@enduml

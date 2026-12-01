@@ -1,0 +1,113 @@
+@startuml
+' C4 - Código: Aceite de Proposta e Contratos (RF05)
+' Refina o componente "Casos de Uso: Contratos (RF05)" do C3 da API.
+!include _estilo.iuml
+title C4 - Código: Aceite de Proposta e Contratos (RF05)
+
+package "Adaptadores de Entrada" ENTRADA {
+  class ContratoController <<controller>> {
+    + POST /propostas/{id}/aceite
+    + GET /contratos
+    + GET /contratos/{id}
+  }
+}
+
+package "Aplicação" APLICACAO {
+  class AceitarProposta <<use case>> {
+    + executar(entrada: AceitarPropostaEntrada): Promise<ContratoDetalhado>
+  }
+  class ConsultarContratos <<use case>> {
+    + listar(usuarioId: string): Promise<ContratoDetalhado[]>
+    + buscar(contratoId: string, usuarioId: string): Promise<ContratoDetalhado>
+  }
+  class ContratoDetalhado <<record>> {
+    + projetoTitulo: string
+    + clienteNome: string
+    + freelancerNome: string
+  }
+}
+note right of AceitarProposta
+  Em uma única transação: aceita a proposta,
+  recusa as demais, passa o projeto para
+  EM_ANDAMENTO e gera o contrato.
+  As notificações saem depois do commit.
+end note
+
+package "Domínio" DOMINIO {
+  class Contrato <<entity>> {
+    - dados: DadosContrato
+    + {static} gerar(id, proposta: Proposta, projeto, agora: Date): Contrato
+    + {static} restaurar(dados: DadosContrato): Contrato
+    + concluir(): void
+    + paraDados(): DadosContrato
+  }
+  class DadosContrato <<record>> {
+    + id: string
+    + projetoId: string
+    + propostaId: string
+    + clienteId: string
+    + freelancerId: string
+    + valor: number
+    + prazoDias: number
+    + status: StatusContrato
+    + criadoEm: Date
+  }
+  enum StatusContrato {
+    ATIVO
+    CONCLUIDO
+  }
+  class Proposta <<entity>> {
+    + aceitar(): void
+    + recusar(): void
+  }
+  class ContratoJaConcluidoError
+  class ErroConflito
+  Contrato --> DadosContrato
+  DadosContrato --> StatusContrato
+  Contrato ..> Proposta : copia valor e prazo
+  Contrato ..> ContratoJaConcluidoError : lança
+  ContratoJaConcluidoError --|> ErroConflito
+}
+
+package "Portas de Saída" PORTAS {
+  interface ContratoRepository {
+    + salvar(contrato: Contrato): Promise<void>
+    + buscarPorId(id: string): Promise<ContratoDetalhado | null>
+    + listarPorUsuario(usuarioId: string): Promise<ContratoDetalhado[]>
+  }
+  interface UnidadeDeTrabalho {
+    + executar<T>(trabalho: () => Promise<T>): Promise<T>
+  }
+  interface ProjetoInicio {
+    + iniciar(projetoId: string): Promise<void>
+  }
+  interface PropostaRepository
+  interface ProjetoConsulta
+  interface NotificationService
+}
+
+package "Adaptadores de Saída" SAIDA {
+  class PostgresContratoRepository <<repository>>
+  class PostgresUnidadeDeTrabalho <<adapter>> {
+    BEGIN / COMMIT / ROLLBACK
+  }
+  class PostgresProjetoInicio <<adapter>> {
+    UPDATE ... WHERE status = 'ABERTO'
+  }
+}
+
+ContratoDetalhado --|> DadosContrato
+ContratoController --> AceitarProposta : executa
+ContratoController --> ConsultarContratos : executa
+AceitarProposta --> UnidadeDeTrabalho : executa em transação
+AceitarProposta --> PropostaRepository : aceita e recusa
+AceitarProposta --> ProjetoConsulta : dono e status
+AceitarProposta --> ProjetoInicio : inicia o projeto
+AceitarProposta --> ContratoRepository : salva o contrato
+AceitarProposta --> NotificationService : aceita e recusadas
+AceitarProposta ..> Contrato : gera
+ConsultarContratos --> ContratoRepository : lista e busca
+PostgresContratoRepository ..|> ContratoRepository
+PostgresUnidadeDeTrabalho ..|> UnidadeDeTrabalho
+PostgresProjetoInicio ..|> ProjetoInicio
+@enduml

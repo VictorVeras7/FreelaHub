@@ -51,7 +51,6 @@ src/
 
 As telas não chamam `fetch` diretamente: usam hooks que dependem das portas em `api/ports`. O padrão visual está em [ESTILO.md](ESTILO.md).
 
-## Rotas de API pendentes de confirmação
+## Rodando contra a API real
 
-- `GET /projetos/meus` (Emilly): necessária para a tela Meus projetos.
-- `GET /contratos/{id}/pagamento` (Enzo): necessária para o status do pagamento.
+Com a API em execução (veja [`backend/README.md`](../backend/README.md)), defina `VITE_USE_MOCK=false` no `.env`. Todas as rotas consumidas pelos adaptadores HTTP estão implementadas no backend, inclusive `GET /projetos/meus` e as rotas de pagamento do RF06.

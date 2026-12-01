@@ -1,0 +1,110 @@
+@startuml
+' C4 - Código: Pagamento com Retenção (RF06)
+' Refina o componente "Casos de Uso: Pagamentos (RF06)" do C3 da API.
+!include _estilo.iuml
+title C4 - Código: Pagamento com Retenção (RF06)
+
+package "Adaptadores de Entrada" ENTRADA {
+  class ContratoController <<controller>> {
+    + POST /contratos/{id}/pagamento
+    + GET /contratos/{id}/pagamento
+    + POST /contratos/{id}/confirmacao-entrega
+  }
+}
+
+package "Aplicação" APLICACAO {
+  class RealizarPagamento <<use case>> {
+    + executar(contratoId: string, usuarioId: string): Promise<Pagamento>
+  }
+  class ConsultarPagamento <<use case>> {
+    + executar(contratoId: string, usuarioId: string): Promise<Pagamento>
+  }
+  class LiberarPagamento <<use case>> {
+    + executar(contratoId: string, usuarioId: string): Promise<Pagamento>
+  }
+}
+note right of LiberarPagamento
+  RN06: só o cliente do contrato.
+  Em uma transação: pagamento LIBERADO,
+  contrato e projeto CONCLUIDO.
+  Depois do commit, avisa o freelancer.
+end note
+
+package "Domínio" DOMINIO {
+  class Pagamento <<entity>> {
+    - dados: DadosPagamento
+    + {static} criar(dados, agora): Pagamento
+    + {static} restaurar(dados): Pagamento
+    + reter(transacaoId: string, agora): void
+    + liberar(agora): void
+    + paraDados(): DadosPagamento
+  }
+  class DadosPagamento <<record>> {
+    + id: string
+    + contratoId: string
+    + valor: number
+    + status: StatusPagamento
+    + transacaoId: string | null
+    + atualizadoEm: Date
+  }
+  enum StatusPagamento {
+    PENDENTE
+    RETIDO
+    LIBERADO
+  }
+  class Contrato <<entity>> {
+    + concluir(): void
+  }
+  class Projeto <<entity>> {
+    + concluir(): void
+  }
+  class ErroConflito
+  Pagamento --> DadosPagamento
+  DadosPagamento --> StatusPagamento
+  Pagamento ..> ErroConflito : transição inválida
+}
+
+package "Portas de Saída" PORTAS {
+  interface PagamentoRepository {
+    + salvar(pagamento: Pagamento): Promise<void>
+    + buscarPorContrato(contratoId: string): Promise<Pagamento | null>
+  }
+  interface PaymentGateway {
+    + cobrar(pagamentoId: string, valor: number): Promise<string>
+    + liberar(transacaoId: string, valor: number): Promise<void>
+  }
+  interface ContratoRepository
+  interface ProjetoRepository
+  interface UnidadeDeTrabalho
+  interface NotificationService
+}
+
+package "Adaptadores de Saída" SAIDA {
+  class PostgresPagamentoRepository <<repository>>
+  class FakePaymentAdapter <<adapter>> {
+    aprova na hora, gera id "sim-..." (ADR-006)
+  }
+}
+
+ContratoController --> RealizarPagamento : executa
+ContratoController --> ConsultarPagamento : executa
+ContratoController --> LiberarPagamento : confirma a entrega
+RealizarPagamento --> ContratoRepository : valor e cliente do contrato
+RealizarPagamento --> PaymentGateway : cobra
+RealizarPagamento --> PagamentoRepository : salva RETIDO
+RealizarPagamento --> UnidadeDeTrabalho
+RealizarPagamento ..> Pagamento : cria e retém
+ConsultarPagamento --> ContratoRepository : confere participante
+ConsultarPagamento --> PagamentoRepository : busca
+LiberarPagamento --> PagamentoRepository : busca e salva
+LiberarPagamento --> PaymentGateway : repassa
+LiberarPagamento --> ContratoRepository : conclui o contrato
+LiberarPagamento --> ProjetoRepository : conclui o projeto
+LiberarPagamento --> UnidadeDeTrabalho : uma transação
+LiberarPagamento --> NotificationService : PAGAMENTO_LIBERADO
+LiberarPagamento ..> Pagamento : libera
+LiberarPagamento ..> Contrato : conclui
+LiberarPagamento ..> Projeto : conclui
+PostgresPagamentoRepository ..|> PagamentoRepository
+FakePaymentAdapter ..|> PaymentGateway
+@enduml

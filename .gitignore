@@ -5,3 +5,7 @@ build/
 *.log
 .DS_Store
 coverage/
+
+# Gerados pelo Structurizr local
+docs/c4/.structurizr/
+docs/c4/workspace.json

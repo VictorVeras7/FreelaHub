@@ -1,0 +1,81 @@
+@startuml
+' C4 - Código: visão geral do domínio, das portas e dos adaptadores de saída.
+' Refina o componente "Modelo de Domínio" do C3 da API e mostra o hexágono inteiro.
+!include _estilo.iuml
+title C4 - Código: visão geral da API (domínio, portas e adaptadores de saída)
+left to right direction
+
+package "Domínio" DOMINIO {
+  class Usuario <<entity>>
+  class Projeto <<entity>>
+  class Proposta <<entity>>
+  class Contrato <<entity>>
+  class Pagamento <<entity>>
+  enum PerfilUsuario
+  enum StatusProjeto
+  enum StatusProposta
+  enum StatusContrato
+  enum StatusPagamento
+  abstract class ErroDominio
+  Usuario --> PerfilUsuario
+  Projeto --> StatusProjeto
+  Proposta --> StatusProposta
+  Contrato --> StatusContrato
+  Pagamento --> StatusPagamento
+  Contrato ..> Proposta : copia valor e prazo
+}
+
+package "Portas de Saída" PORTAS {
+  interface UsuarioRepository
+  interface TokenService
+  interface SenhaHasher
+  interface ProjetoRepository
+  interface ProjetoConsulta
+  interface ProjetoInicio
+  interface PropostaRepository
+  interface ContratoRepository
+  interface PagamentoRepository
+  interface UnidadeDeTrabalho
+  interface NotificationService
+  interface PaymentGateway
+}
+
+package "Adaptadores de Saída" SAIDA {
+  class PostgresUsuarioRepository
+  class JwtTokenService
+  class BcryptSenhaHasher
+  class PostgresProjetoRepository
+  class PostgresProjetoInicio
+  class PostgresPropostaRepository
+  class PostgresContratoRepository
+  class PostgresPagamentoRepository
+  class PostgresUnidadeDeTrabalho
+  class ConsoleNotificationAdapter
+  class FakePaymentAdapter
+}
+
+UsuarioRepository ..> Usuario
+ProjetoRepository ..> Projeto
+PropostaRepository ..> Proposta
+ContratoRepository ..> Contrato
+PagamentoRepository ..> Pagamento
+
+PostgresUsuarioRepository ..|> UsuarioRepository
+JwtTokenService ..|> TokenService
+BcryptSenhaHasher ..|> SenhaHasher
+PostgresProjetoRepository ..|> ProjetoRepository
+PostgresProjetoRepository ..|> ProjetoConsulta
+PostgresProjetoInicio ..|> ProjetoInicio
+PostgresPropostaRepository ..|> PropostaRepository
+PostgresContratoRepository ..|> ContratoRepository
+PostgresPagamentoRepository ..|> PagamentoRepository
+PostgresUnidadeDeTrabalho ..|> UnidadeDeTrabalho
+ConsoleNotificationAdapter ..|> NotificationService
+FakePaymentAdapter ..|> PaymentGateway
+
+note bottom of ErroDominio
+  ErroValidacao (400), ErroNaoAutenticado (401),
+  ErroSemPermissao (403), ErroNaoEncontrado (404)
+  e ErroConflito (409)
+end note
+@enduml

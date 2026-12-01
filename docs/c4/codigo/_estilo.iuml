@@ -1,0 +1,32 @@
+' Estilo comum aos diagramas de código (C4 nível 4) do FreelaHub.
+' As cores dos pacotes seguem as camadas do hexágono usadas no C3.
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 45
+skinparam ranksep 70
+skinparam packageStyle rectangle
+skinparam ArrowColor #555555
+skinparam class {
+  BorderColor #334155
+  BackgroundColor #ffffff
+}
+skinparam package {
+  FontStyle bold
+  FontColor #1f2937
+  BorderColor #64748b
+}
+skinparam note {
+  BackgroundColor #fefce8
+  BorderColor #a16207
+}
+skinparam title {
+  FontSize 22
+}
+hide empty members
+
+!define ENTRADA #e3eefb
+!define APLICACAO #d5e6f7
+!define DOMINIO #dcefe3
+!define PORTAS #fdf3d4
+!define SAIDA #eeeeee

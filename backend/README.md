@@ -14,6 +14,7 @@ src/
     in/http/              app Express, rotas, autenticação e tratamento de erros
     out/persistence/      repositórios PostgreSQL
     out/notification/     ConsoleNotificationAdapter (e-mail simulado)
+    out/payment/          FakePaymentAdapter (gateway de pagamento simulado)
     out/memoria/          adaptadores em memória usados nos testes
   main.ts                 raiz de composição: conecta adaptadores às portas
 tests/                    testes com Vitest e Supertest
@@ -27,6 +28,7 @@ Requer Node.js 22.
 cd backend
 npm install
 cp .env.example .env   # ajuste DATABASE_URL
+(cd .. && docker compose up -d db)   # opcional: sobe só o PostgreSQL do Compose (porta 5433)
 npm run dev
 ```
 
@@ -34,11 +36,12 @@ npm run dev
 |---|---|
 | `npm run dev` | Sobe a API com recarga automática (tsx) |
 | `npm run typecheck` | Verifica os tipos sem gerar arquivos |
-| `npm test` | Executa os testes |
+| `npm test` | Executa os testes unitários e de HTTP, sem banco |
+| `npm run test:integration` | Executa os testes de integração contra o PostgreSQL em `TEST_DATABASE_URL` |
 | `npm run build` | Compila para `dist/` |
 | `npm start` | Executa a versão compilada |
 
-O CI (`.github/workflows/backend.yml`) roda tipos, testes e build em todo pull request que altera o backend.
+O CI (`.github/workflows/backend.yml`) roda tipos, testes, build e os testes de integração com PostgreSQL em todo pull request que altera o backend.
 
 ## Banco de dados
 
@@ -64,3 +67,4 @@ O middleware `autenticar` (RF01) valida o token e grava o usuário em `req.usuar
 
 - [Projetos](../docs/api/projetos.md)
 - [Propostas](../docs/api/propostas.md)
+- [Pagamentos](../docs/api/pagamentos.md)

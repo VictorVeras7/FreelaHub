@@ -31,24 +31,46 @@ As decisões arquiteturais estão registradas em [`docs/decisoes`](docs/decisoes
 ## Stack
 React e TypeScript no frontend, Node.js, Express e TypeScript no backend, PostgreSQL como banco de dados e Docker Compose para execução local.
 
+## Como executar
+Requer Docker com Docker Compose. Na raiz do repositório:
+
+```bash
+cp .env.example .env          # ajuste as senhas e o JWT_SECRET se quiser
+docker compose up --build -d
+```
+
+| Serviço | Endereço |
+|---|---|
+| Aplicação Web | http://localhost:8080 |
+| API | http://localhost:3000 (saúde em `/saude`) |
+| PostgreSQL | `localhost:5433` (usuário, senha e banco do `.env`) |
+
+A API aplica as migrations ao subir e cria o Administrador com `ADMIN_EMAIL` e `ADMIN_SENHA` do `.env`. Clientes e freelancers se cadastram pela tela de cadastro. A Aplicação Web do Docker usa sempre a API real (`VITE_USE_MOCK=false`). As notificações simuladas (RF07) aparecem em `docker compose logs -f api`.
+
+Para encerrar, use `docker compose down`. Os dados ficam no volume `freelahub_db` e continuam lá na próxima subida. Para apagar tudo e começar do zero, use `docker compose down -v`.
+
+Para desenvolver fora do Docker, veja [`backend/README.md`](backend/README.md) e [`frontend/README.md`](frontend/README.md).
+
 ## Arquitetura (C4)
-Os diagramas são mantidos em Structurizr DSL no arquivo [`docs/c4/workspace.dsl`](docs/c4/workspace.dsl).
+Os diagramas são mantidos em Structurizr DSL no arquivo [`docs/c4/workspace.dsl`](docs/c4/workspace.dsl). Os diagramas de código são diagramas de classes UML em PlantUML, em [`docs/c4/codigo`](docs/c4/codigo). Todos estão reunidos em [`docs/c4/README.md`](docs/c4/README.md).
 
-| Visão | Imagem | Situação |
-|---|---|---|
-| Contexto | [`docs/c4/contexto.png`](docs/c4/contexto.png) | Concluída |
-| Container | [`docs/c4/containers.png`](docs/c4/containers.png) | Concluída |
-| Componentes | [Ver todos](docs/c4/README.md#nível-3-componentes) | Aplicação Web, RF01, RF02, RF03, RF04, RF05 e RF07 concluídos. RF06 pendente |
-| Código | [Ver todos](docs/c4/README.md#nível-4-código) | Visão geral, RF01, RF02, RF03, RF04, RF05 e RF07 concluídos. RF06 pendente |
+| Nível | Diagramas |
+|---|---|
+| C1. Contexto | [`contexto.png`](docs/c4/contexto.png) |
+| C2. Containers | [`containers.png`](docs/c4/containers.png) |
+| C3. Componentes | [API Backend](docs/c4/componentes-api.png), organizada pela Arquitetura Hexagonal, e [Aplicação Web](docs/c4/componentes-web.png) |
+| C4. Código | [Visão geral](docs/c4/codigo/geral.png) e um diagrama por fatia: [RF01](docs/c4/codigo/rf01-usuarios.png), [RF02 e RF03](docs/c4/codigo/rf02-projetos.png), [RF04 e RF07](docs/c4/codigo/rf04-propostas.png), [RF05](docs/c4/codigo/rf05-contratos.png) e [RF06](docs/c4/codigo/rf06-pagamentos.png) |
 
-Para visualizar o modelo no navegador, cole o conteúdo do `workspace.dsl` em [playground.structurizr.com](https://playground.structurizr.com). Para visualizar localmente com Docker:
+No Structurizr, o duplo clique desce um nível: FreelaHub no C1 abre o C2, a API Backend no C2 abre o C3 da API, e cada caixa "Casos de Uso" no C3 abre o C4 da sua fatia.
+
+Para ver todos os níveis, incluindo os diagramas de código, rode o Structurizr localmente com Docker (o [playground.structurizr.com](https://playground.structurizr.com) mostra só do C1 ao C3, porque não carrega as imagens do C4):
 
 ```bash
 cd docs/c4
-docker run -it --rm -p 8080:8080 -v "$(pwd)":/usr/local/structurizr structurizr/structurizr local
+docker run -it --rm -p 8081:8080 -v "$(pwd)":/usr/local/structurizr structurizr/structurizr local
 ```
 
-Em seguida, acesse http://localhost:8080.
+Em seguida, acesse http://localhost:8081 (a porta 8080 fica com a Aplicação Web do Docker Compose).
 
 ## Equipe e divisão das atividades
 A divisão foi feita por fatias verticais do fluxo principal. Cada integrante implementa a sua fatia em todas as camadas do hexágono (entidade de domínio, caso de uso, porta, adaptador e tela) e registra a decisão arquitetural relacionada a ela. O acompanhamento das tarefas é feito pelas [Issues](https://github.com/VictorVeras7/FreelaHub/issues) do repositório.

@@ -1,0 +1,129 @@
+@startuml
+' C4 - Código: Publicação, Cancelamento e Listagem de Projetos (RF02 e RF03)
+' Refina o componente "Casos de Uso: Projetos (RF02 e RF03)" do C3 da API.
+!include _estilo.iuml
+title C4 - Código: Projetos (RF02 e RF03)
+
+package "Adaptadores de Entrada" ENTRADA {
+  class RotasDeProjetos <<controller>> {
+    + POST /projetos
+    + GET /projetos
+    + GET /projetos/meus
+    + GET /projetos/{id}
+    + POST /projetos/{id}/cancelamento
+  }
+}
+
+package "Aplicação" APLICACAO {
+  class PublicarProjeto <<use case>> {
+    + executar(entrada): Promise<ProjetoDetalhado>
+  }
+  class CancelarProjeto <<use case>> {
+    + executar(entrada): Promise<ProjetoDetalhado>
+  }
+  class ListarProjetos <<use case>> {
+    + executar(entrada): Promise<ProjetoDetalhado[]>
+  }
+  class ListarMeusProjetos <<use case>> {
+    + executar(entrada): Promise<ProjetoDetalhado[]>
+  }
+  class ObterProjeto <<use case>> {
+    + executar(entrada): Promise<ProjetoDetalhado>
+  }
+  class ProjetoDetalhado <<record>> {
+    + clienteNome: string
+  }
+  class FiltrosProjetos <<record>> {
+    + habilidade?: string
+    + orcamentoMin?: number
+    + orcamentoMax?: number
+  }
+}
+
+package "Domínio" DOMINIO {
+  class Projeto <<entity>> {
+    - dados: DadosProjeto
+    + {static} criar(novo: NovoProjeto, agora: Date): Projeto
+    + {static} restaurar(dados: DadosProjeto): Projeto
+    + pertenceA(clienteId: string): boolean
+    + iniciar(): void
+    + concluir(): void
+    + cancelar(): void
+    + paraDados(): DadosProjeto
+  }
+  class DadosProjeto <<record>> {
+    + id: string
+    + clienteId: string
+    + titulo: string
+    + descricao: string
+    + orcamento: number
+    + prazoDesejado: string | null
+    + habilidades: string[]
+    + status: StatusProjeto
+    + criadoEm: Date
+  }
+  enum StatusProjeto {
+    ABERTO
+    EM_ANDAMENTO
+    CONCLUIDO
+    CANCELADO
+  }
+  class Proposta <<entity>> {
+    + recusar(): void
+  }
+  class ErroConflito
+  Projeto --> DadosProjeto
+  DadosProjeto --> StatusProjeto
+  Projeto ..> ErroConflito : transição inválida
+}
+note bottom of StatusProjeto
+  ABERTO -> EM_ANDAMENTO -> CONCLUIDO
+  ABERTO -> CANCELADO (RN07)
+end note
+
+package "Portas de Saída" PORTAS {
+  interface ProjetoRepository {
+    + salvar(projeto: Projeto): Promise<void>
+    + buscarPorId(id: string): Promise<Projeto | null>
+    + listarAbertos(filtros: FiltrosProjetos): Promise<Projeto[]>
+    + listarPorCliente(clienteId: string): Promise<Projeto[]>
+  }
+  interface ProjetoConsulta {
+    + buscarResumo(projetoId: string): Promise<ProjetoResumo | null>
+  }
+  interface PropostaRepository
+  interface UsuarioRepository
+  interface UnidadeDeTrabalho {
+    + executar<T>(trabalho: () => Promise<T>): Promise<T>
+  }
+}
+
+package "Adaptadores de Saída" SAIDA {
+  class PostgresProjetoRepository <<repository>>
+  class InMemoryProjetoRepository <<test double>>
+}
+
+ProjetoDetalhado --|> DadosProjeto
+RotasDeProjetos --> PublicarProjeto : executa
+RotasDeProjetos --> CancelarProjeto : executa
+RotasDeProjetos --> ListarProjetos : executa
+RotasDeProjetos --> ListarMeusProjetos : executa
+RotasDeProjetos --> ObterProjeto : executa
+PublicarProjeto ..> Projeto : cria
+PublicarProjeto --> ProjetoRepository : salva
+CancelarProjeto ..> Projeto : cancela
+CancelarProjeto ..> Proposta : recusa as pendentes
+CancelarProjeto --> ProjetoRepository : busca e salva
+CancelarProjeto --> PropostaRepository : salva as recusadas
+CancelarProjeto --> UnidadeDeTrabalho : uma transação
+ListarProjetos --> ProjetoRepository : listarAbertos
+ListarProjetos ..> FiltrosProjetos
+ListarMeusProjetos --> ProjetoRepository : listarPorCliente
+ObterProjeto --> ProjetoRepository : buscarPorId
+PublicarProjeto --> UsuarioRepository : nome do cliente
+ListarProjetos --> UsuarioRepository : nome do cliente
+PostgresProjetoRepository ..|> ProjetoRepository
+PostgresProjetoRepository ..|> ProjetoConsulta
+InMemoryProjetoRepository ..|> ProjetoRepository
+InMemoryProjetoRepository ..|> ProjetoConsulta
+@enduml

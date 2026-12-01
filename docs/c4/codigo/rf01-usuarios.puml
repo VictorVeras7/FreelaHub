@@ -1,0 +1,114 @@
+@startuml
+' C4 - Código: Cadastro e Autenticação (RF01)
+' Refina o componente "Casos de Uso: Usuários (RF01)" do C3 da API.
+!include _estilo.iuml
+title C4 - Código: Cadastro e Autenticação (RF01)
+
+package "Adaptadores de Entrada" ENTRADA {
+  class UsuariosController <<controller>> {
+    + POST /usuarios
+  }
+  class SessoesController <<controller>> {
+    + POST /sessoes
+  }
+  class AuthMiddleware <<middleware>> {
+    + autenticar(tokens: TokenService): RequestHandler
+    + autorizar(...perfis: PerfilUsuario[]): RequestHandler
+  }
+}
+
+package "Aplicação" APLICACAO {
+  class Cadastrar <<use case>> {
+    + executar(entrada: EntradaCadastrar): Promise<UsuarioPublico>
+  }
+  class Autenticar <<use case>> {
+    + executar(entrada: EntradaAutenticar): Promise<SessaoAutenticada>
+  }
+  class UsuarioPublico <<record>> {
+    + id: string
+    + nome: string
+    + email: string
+    + perfil: PerfilUsuario
+  }
+  class SessaoAutenticada <<record>> {
+    + token: string
+    + usuario: UsuarioPublico
+  }
+  SessaoAutenticada --> UsuarioPublico
+}
+
+package "Domínio" DOMINIO {
+  class Usuario <<entity>> {
+    + id: string
+    + nome: string
+    + email: string
+    + senhaHash: string
+    + perfil: PerfilUsuario
+    + {static} preparar(dados: NovoUsuario): NovoUsuario
+    + {static} restaurar(dados: DadosUsuario): Usuario
+  }
+  enum PerfilUsuario {
+    CLIENTE
+    FREELANCER
+    ADMINISTRADOR
+  }
+  abstract class ErroDominio
+  class ErroValidacao
+  class ErroConflito
+  class ErroNaoAutenticado
+  Usuario --> PerfilUsuario
+  ErroValidacao --|> ErroDominio
+  ErroConflito --|> ErroDominio
+  ErroNaoAutenticado --|> ErroDominio
+}
+note right of PerfilUsuario
+  RN01: o cadastro público aceita
+  só CLIENTE e FREELANCER.
+end note
+
+package "Portas de Saída" PORTAS {
+  interface UsuarioRepository {
+    + buscarPorEmail(email: string): Promise<Usuario | null>
+    + buscarPorId(id: string): Promise<Usuario | null>
+    + incluir(usuario: NovoUsuario): Promise<Usuario>
+  }
+  interface TokenService {
+    + emitir(usuario: UsuarioIdentificado): string
+    + verificar(token: string): UsuarioIdentificado
+  }
+  interface SenhaHasher {
+    + gerar(senha: string): Promise<string>
+    + comparar(senha: string, hash: string): Promise<boolean>
+  }
+}
+
+package "Adaptadores de Saída" SAIDA {
+  class PostgresUsuarioRepository <<repository>>
+  class JwtTokenService <<adapter>> {
+    HS256, expira em 1 hora
+  }
+  class BcryptSenhaHasher <<adapter>>
+  class SeedAdministrador <<seed>> {
+    + carregarAdministrador(pool, hasher, credenciais): Promise<void>
+  }
+}
+
+UsuariosController --> Cadastrar : executa
+SessoesController --> Autenticar : executa
+AuthMiddleware --> TokenService : verifica o token
+Cadastrar --> UsuarioRepository : consulta e inclui
+Cadastrar --> SenhaHasher : gera o hash
+Cadastrar ..> Usuario : valida e cria
+Cadastrar ..> ErroValidacao : lança
+Autenticar --> UsuarioRepository : busca por e-mail
+Autenticar --> SenhaHasher : compara o hash
+Autenticar --> TokenService : emite o token
+Autenticar ..> ErroNaoAutenticado : lança
+UsuarioRepository ..> Usuario
+PostgresUsuarioRepository ..|> UsuarioRepository
+PostgresUsuarioRepository ..> ErroConflito : e-mail repetido
+JwtTokenService ..|> TokenService
+BcryptSenhaHasher ..|> SenhaHasher
+SeedAdministrador --> SenhaHasher : gera o hash
+SeedAdministrador ..> PerfilUsuario : ADMINISTRADOR
+@enduml
