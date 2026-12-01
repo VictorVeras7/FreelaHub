@@ -63,12 +63,12 @@ workspace "FreelaHub: Marketplace de Freelancers" "Modelo C4 do trabalho final d
                 # Fatia RF01: domínio (visão de Código)
                 usuario = component "Usuario" "Entidade com id, nome, email, senhaHash e um único perfil (RN01)." "Classe TypeScript" "RF01,Dominio,Codigo,SomenteCodigo"
                 perfilUsuario = component "PerfilUsuario" "Enumeração: CLIENTE, FREELANCER e ADMINISTRADOR." "Tipo TypeScript" "RF01,Dominio,Codigo,SomenteCodigo"
-                errosDominio = component "ErroDominio" "Erros de validação, autenticação, permissão, inexistência e conflito, sem dependência de HTTP." "Classes TypeScript" "RF01,Dominio,Codigo,SomenteCodigo"
+                errosDominio = component "ErroDominio" "Classe base de ErroValidacao, ErroNaoAutenticado, ErroSemPermissao, ErroNaoEncontrado e ErroConflito." "Classes TypeScript" "RF01,Dominio,Codigo,SomenteCodigo"
 
                 # Fatia RF01: adaptadores de saída
                 postgresUsuarioRepository = component "PostgresUsuarioRepository" "Persiste usuários no PostgreSQL." "node-postgres" "RF01,AdaptadorSaida,Codigo"
                 seedAdministrador = component "SeedAdministrador" "Carga inicial idempotente do Administrador." "node-postgres" "RF01,AdaptadorSaida"
-                jwtTokenService = component "JwtTokenService" "Emite e verifica JWT HS256 com expiração de 1 hora." "jsonwebtoken" "RF01,AdaptadorSaida,Codigo"
+                jwtTokenService = component "JwtTokenService" "Emite e verifica JWT HS256, com expiração configurável (padrão: 1 hora)." "jsonwebtoken" "RF01,AdaptadorSaida,Codigo"
                 bcryptSenhaHasher = component "BcryptSenhaHasher" "Gera e compara hashes bcrypt." "bcryptjs" "RF01,AdaptadorSaida,Codigo"
 
                 # Fatia RF02 e RF03: projetos
@@ -202,6 +202,17 @@ workspace "FreelaHub: Marketplace de Freelancers" "Modelo C4 do trabalho final d
         freelahub.api.bcryptSenhaHasher -> freelahub.api.senhaHasher "Implementa"
         freelahub.api.seedAdministrador -> freelahub.api.senhaHasher "Gera hash"
         freelahub.api.seedAdministrador -> freelahub.api.usuario "Valida"
+        freelahub.api.cadastrar -> freelahub.api.perfilUsuario "Valida o perfil"
+        freelahub.api.autenticar -> freelahub.api.usuario "Usa regras de e-mail e senha"
+        freelahub.api.autenticar -> freelahub.api.cadastrar "Reusa a conversão para UsuarioPublico"
+        freelahub.api.authMiddleware -> freelahub.api.errosDominio "Cria"
+        freelahub.api.authMiddleware -> freelahub.api.perfilUsuario "Compara o perfil"
+        freelahub.api.errorMiddleware -> freelahub.api.errosDominio "Converte em resposta HTTP"
+        freelahub.api.jwtTokenService -> freelahub.api.errosDominio "Lança"
+        freelahub.api.jwtTokenService -> freelahub.api.perfilUsuario "Valida o perfil do token"
+        freelahub.api.postgresUsuarioRepository -> freelahub.api.errosDominio "Lança"
+        freelahub.api.postgresUsuarioRepository -> freelahub.api.perfilUsuario "Tipa o perfil lido"
+        freelahub.api.seedAdministrador -> freelahub.api.perfilUsuario "Usa ADMINISTRADOR"
         freelahub.api.postgresUsuarioRepository -> freelahub.db "Lê e grava usuários" "SQL"
         freelahub.api.seedAdministrador -> freelahub.db "Insere Administrador" "SQL"
 
