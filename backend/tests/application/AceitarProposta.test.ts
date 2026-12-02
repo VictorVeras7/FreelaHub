@@ -122,10 +122,23 @@ describe('ConsultarContratos', () => {
     await c.casoDeUso.executar({ propostaId: 'pr-1', usuarioId: 'c-1' });
     const consulta = new ConsultarContratos(c.contratos);
 
-    expect(await consulta.listar('f-1')).toHaveLength(1);
-    expect(await consulta.listar('f-2')).toHaveLength(0);
-    await expect(consulta.buscar('ct-1', 'c-1')).resolves.toMatchObject({ id: 'ct-1' });
-    await expect(consulta.buscar('ct-1', 'f-2')).rejects.toThrow(ErroSemPermissao);
-    await expect(consulta.buscar('x', 'c-1')).rejects.toThrow(ErroNaoEncontrado);
+    const cliente = { id: 'c-1', perfil: 'CLIENTE' } as const;
+    const freelancer = (id: string) => ({ id, perfil: 'FREELANCER' }) as const;
+
+    expect(await consulta.listar(freelancer('f-1'))).toHaveLength(1);
+    expect(await consulta.listar(freelancer('f-2'))).toHaveLength(0);
+    await expect(consulta.buscar('ct-1', cliente)).resolves.toMatchObject({ id: 'ct-1' });
+    await expect(consulta.buscar('ct-1', freelancer('f-2'))).rejects.toThrow(ErroSemPermissao);
+    await expect(consulta.buscar('x', cliente)).rejects.toThrow(ErroNaoEncontrado);
+  });
+
+  it('deixa o Administrador consultar todos os contratos', async () => {
+    const c = await montar();
+    await c.casoDeUso.executar({ propostaId: 'pr-1', usuarioId: 'c-1' });
+    const consulta = new ConsultarContratos(c.contratos);
+    const admin = { id: 'adm-1', perfil: 'ADMINISTRADOR' } as const;
+
+    expect(await consulta.listar(admin)).toHaveLength(1);
+    await expect(consulta.buscar('ct-1', admin)).resolves.toMatchObject({ id: 'ct-1' });
   });
 });

@@ -21,7 +21,13 @@ function ListaContratos({ contratos }: { contratos: Contrato[] }) {
                 <h2 className="text-base font-semibold tracking-tight">
                   <Link to={`/contratos/${contrato.id}`} className="after:absolute after:inset-0 after:rounded-cartao">{contrato.projetoTitulo}</Link>
                 </h2>
-                <p className="text-texto-suave">{cliente ? `Freelancer: ${contrato.freelancerNome}` : `Cliente: ${contrato.clienteNome}`}</p>
+                <p className="text-texto-suave">
+                  {usuario?.perfil === 'ADMINISTRADOR'
+                    ? `Cliente: ${contrato.clienteNome} · Freelancer: ${contrato.freelancerNome}`
+                    : cliente
+                      ? `Freelancer: ${contrato.freelancerNome}`
+                      : `Cliente: ${contrato.clienteNome}`}
+                </p>
               </div>
               <p className="numeros font-semibold">{formatarMoeda(contrato.valor)}</p>
               <div className="flex flex-wrap gap-3 text-detalhe text-texto-suave">

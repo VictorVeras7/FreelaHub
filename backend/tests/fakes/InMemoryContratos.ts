@@ -32,6 +32,10 @@ export class InMemoryContratoRepository implements ContratoRepository {
   async listarPorUsuario(usuarioId: string): Promise<ContratoDetalhado[]> {
     return [...this.registros.values()].filter((c) => c.clienteId === usuarioId || c.freelancerId === usuarioId);
   }
+
+  async listarTodos(): Promise<ContratoDetalhado[]> {
+    return [...this.registros.values()];
+  }
 }
 
 export class InMemoryProjetoInicio implements ProjetoInicio {
