@@ -1,7 +1,7 @@
 # ADR-003: Comunicação REST/JSON entre frontend e API
 
 **Status:** Aceita
-**Data:** 16/11/2026 (revisada em 23/11/2026, após a implementação do RF01 ao RF06)
+**Data:** 16/11/2026 (revisada em 23/11/2026, após a implementação do RF01 ao RF06, e em 01/12/2026, com a consulta de contratos e pagamentos pelo Administrador)
 **Responsável:** Emilly Paiva
 
 ## Contexto
@@ -36,11 +36,13 @@ Todas as rotas, menos `/saude`, `POST /usuarios` e `POST /sessoes`, exigem `Auth
 | POST | `/projetos/{id}/propostas` | `EnviarProposta` | Freelancer | Implementada (RF04) |
 | GET | `/projetos/{id}/propostas` | `ListarPropostasDoProjeto` | Cliente dono do projeto | Implementada (RF04) |
 | POST | `/propostas/{id}/aceite` | `AceitarProposta` | Cliente dono do projeto | Implementada (RF05) |
-| GET | `/contratos` | `ConsultarContratos.listar` | Qualquer autenticado (só os contratos de que participa) | Implementada (RF05) |
-| GET | `/contratos/{id}` | `ConsultarContratos.buscar` | Cliente ou Freelancer do contrato | Implementada (RF05) |
+| GET | `/contratos` | `ConsultarContratos.listar` | Qualquer autenticado (só os contratos de que participa; o Administrador vê todos) | Implementada (RF05) |
+| GET | `/contratos/{id}` | `ConsultarContratos.buscar` | Cliente ou Freelancer do contrato, ou Administrador | Implementada (RF05) |
 | POST | `/contratos/{id}/pagamento` | `RealizarPagamento` | Cliente do contrato | Implementada (RF06) |
-| GET | `/contratos/{id}/pagamento` | `ConsultarPagamento` | Cliente ou Freelancer do contrato | Implementada (RF06) |
+| GET | `/contratos/{id}/pagamento` | `ConsultarPagamento` | Cliente ou Freelancer do contrato, ou Administrador | Implementada (RF06) |
 | POST | `/contratos/{id}/confirmacao-entrega` | `LiberarPagamento` | Cliente do contrato | Implementada (RF06) |
+
+O acesso do Administrador às consultas de contrato e pagamento é somente leitura: pagar e confirmar a entrega continuam restritos ao cliente do contrato.
 
 As rotas de pagamento atendem ao cliente HTTP do frontend (`frontend/src/api/http`). O pagamento é criado como PENDENTE, retido após a cobrança simulada e liberado com a conclusão transacional do contrato e do projeto.
 
