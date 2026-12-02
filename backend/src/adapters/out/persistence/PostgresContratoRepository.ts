@@ -66,6 +66,11 @@ export class PostgresContratoRepository implements ContratoRepository {
     );
     return resultado.rows.map(paraDetalhado);
   }
+
+  async listarTodos(): Promise<ContratoDetalhado[]> {
+    const resultado = await this.db.query<LinhaContrato>(`${CONSULTA} ORDER BY c.criado_em DESC`);
+    return resultado.rows.map(paraDetalhado);
+  }
 }
 
 function paraDetalhado(l: LinhaContrato): ContratoDetalhado {

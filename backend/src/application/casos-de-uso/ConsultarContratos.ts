@@ -1,20 +1,35 @@
 import { ErroNaoEncontrado, ErroSemPermissao } from '../../domain/erros';
+import { PerfilUsuario } from '../../domain/PerfilUsuario';
 import { ContratoDetalhado, ContratoRepository } from '../ports/ContratoRepository';
+import { Solicitante } from '../Solicitante';
 
-/** Lista e detalha os contratos de que o usuário participa. */
+/**
+ * Lista e detalha contratos. Cliente e freelancer veem os contratos de que participam;
+ * o Administrador consulta todos, somente para leitura (base da moderação do RF10).
+ */
 export class ConsultarContratos {
   constructor(private readonly contratos: ContratoRepository) {}
 
-  listar(usuarioId: string): Promise<ContratoDetalhado[]> {
-    return this.contratos.listarPorUsuario(usuarioId);
+  listar(solicitante: Solicitante): Promise<ContratoDetalhado[]> {
+    if (solicitante.perfil === PerfilUsuario.ADMINISTRADOR) return this.contratos.listarTodos();
+    return this.contratos.listarPorUsuario(solicitante.id);
   }
 
-  async buscar(contratoId: string, usuarioId: string): Promise<ContratoDetalhado> {
+  async buscar(contratoId: string, solicitante: Solicitante): Promise<ContratoDetalhado> {
     const contrato = await this.contratos.buscarPorId(contratoId);
     if (!contrato) throw new ErroNaoEncontrado('Contrato não encontrado.');
-    if (contrato.clienteId !== usuarioId && contrato.freelancerId !== usuarioId) {
+    if (!podeConsultar(contrato, solicitante)) {
       throw new ErroSemPermissao('Você não participa deste contrato.');
     }
     return contrato;
   }
+}
+
+/** Participantes do contrato e o Administrador podem consultá-lo. */
+export function podeConsultar(contrato: ContratoDetalhado, solicitante: Solicitante): boolean {
+  return (
+    solicitante.perfil === PerfilUsuario.ADMINISTRADOR ||
+    contrato.clienteId === solicitante.id ||
+    contrato.freelancerId === solicitante.id
+  );
 }

@@ -41,12 +41,12 @@ export function criarContratoController(deps: DependenciasContratoController): R
   });
 
   rotas.get('/contratos', deps.autenticar, async (req, res) => {
-    const contratos = await deps.consultarContratos.listar(obterSolicitante(req).id);
+    const contratos = await deps.consultarContratos.listar(obterSolicitante(req));
     res.status(200).json(contratos.map(contratoParaJson));
   });
 
   rotas.get('/contratos/:id', deps.autenticar, async (req, res) => {
-    const contrato = await deps.consultarContratos.buscar(String(req.params.id), obterSolicitante(req).id);
+    const contrato = await deps.consultarContratos.buscar(String(req.params.id), obterSolicitante(req));
     res.status(200).json(contratoParaJson(contrato));
   });
 
@@ -61,7 +61,7 @@ export function criarContratoController(deps: DependenciasContratoController): R
   );
 
   rotas.get('/contratos/:id/pagamento', deps.autenticar, async (req, res) => {
-    const pagamento = await deps.consultarPagamento.executar(String(req.params.id), obterSolicitante(req).id);
+    const pagamento = await deps.consultarPagamento.executar(String(req.params.id), obterSolicitante(req));
     res.status(200).json(pagamentoParaJson(pagamento));
   });
 

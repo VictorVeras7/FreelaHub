@@ -14,4 +14,6 @@ export interface ContratoRepository {
   buscarPorId(id: string): Promise<ContratoDetalhado | null>;
   /** Contratos em que o usuário é cliente ou freelancer, do mais recente para o mais antigo. */
   listarPorUsuario(usuarioId: string): Promise<ContratoDetalhado[]>;
+  /** Todos os contratos, do mais recente para o mais antigo (consulta do Administrador). */
+  listarTodos(): Promise<ContratoDetalhado[]>;
 }
